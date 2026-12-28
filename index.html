@@ -1,0 +1,677 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#17251f">
+<meta name="description" content="Personal offline calorie tracker">
+<link rel="manifest" href="manifest.json">
+<title>CalorieTrack</title>
+
+<style>
+:root {
+  --bg:#f4f6f3;
+  --card:#ffffff;
+  --ink:#17251f;
+  --muted:#78837c;
+  --green:#23845b;
+  --light:#e4f1e9;
+  --border:#e6ebe7;
+  --danger:#c34343;
+}
+* { box-sizing:border-box; }
+body {
+  margin:0;
+  background:var(--bg);
+  color:var(--ink);
+  font-family:Arial,sans-serif;
+  padding-bottom:40px;
+}
+header {
+  background:#17251f;
+  color:white;
+  padding:22px 18px;
+}
+header h1 { margin:0; font-size:23px; }
+header p { margin:6px 0 0; color:#c5d5ca; font-size:13px; }
+main { max-width:650px; margin:auto; padding:16px; }
+.card {
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:16px;
+  padding:16px;
+  margin-bottom:14px;
+}
+h2 { font-size:17px; margin:0 0 14px; }
+h3 { font-size:14px; margin:0; }
+.muted { color:var(--muted); font-size:12px; }
+.row {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+}
+.big { font-size:34px; font-weight:700; margin:8px 0; }
+.green { color:var(--green); }
+.progress {
+  height:10px;
+  background:#e9eee9;
+  border-radius:20px;
+  overflow:hidden;
+  margin:13px 0 8px;
+}
+.progress div {
+  height:100%;
+  background:var(--green);
+  width:0%;
+  border-radius:20px;
+}
+input,select {
+  width:100%;
+  padding:12px;
+  border:1px solid var(--border);
+  border-radius:9px;
+  background:white;
+  font-size:14px;
+  color:var(--ink);
+  margin:6px 0 12px;
+}
+label { font-size:12px; font-weight:600; }
+button {
+  border:0;
+  border-radius:9px;
+  padding:12px 15px;
+  background:var(--green);
+  color:white;
+  font-weight:600;
+  font-size:13px;
+  cursor:pointer;
+}
+button.secondary {
+  background:var(--light);
+  color:var(--green);
+}
+button.danger { background:#f9e8e8; color:var(--danger); }
+button.small { padding:7px 10px; font-size:11px; }
+button:disabled { opacity:.5; }
+.full { width:100%; }
+.food-row {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:10px;
+  padding:12px 0;
+  border-bottom:1px solid var(--border);
+}
+.food-row:last-child { border:0; }
+.food-name { font-weight:600; font-size:13px; }
+.food-info { color:var(--muted); font-size:11px; margin-top:4px; }
+.actions { display:flex; gap:5px; }
+.meal-heading {
+  margin:17px 0 5px;
+  color:var(--green);
+  font-weight:700;
+  font-size:13px;
+}
+.stat-grid {
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:8px;
+}
+.stat {
+  background:#f5f8f5;
+  padding:12px 8px;
+  border-radius:10px;
+}
+.stat strong { display:block; font-size:18px; margin-top:5px; }
+.tabs {
+  display:flex;
+  gap:7px;
+  overflow-x:auto;
+  margin-bottom:14px;
+}
+.tabs button { white-space:nowrap; }
+.tabs button.active { background:#17251f; }
+.hidden { display:none !important; }
+.bar-row {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  margin:12px 0;
+  font-size:11px;
+}
+.bar-bg { flex:1; background:#edf1ed; height:12px; border-radius:10px; }
+.bar-fill { height:100%; background:var(--green); border-radius:10px; }
+.notice { font-size:12px; color:var(--muted); line-height:1.5; }
+</style>
+</head>
+
+<body>
+<header>
+  <h1>CalorieTrack</h1>
+  <p>Your daily nutrition companion</p>
+</header>
+
+<main>
+  <div class="tabs">
+    <button class="active" onclick="showTab('dashboard',this)">Dashboard</button>
+    <button class="secondary" onclick="showTab('foods',this)">Food database</button>
+    <button class="secondary" onclick="showTab('history',this)">History</button>
+    <button class="secondary" onclick="showTab('settings',this)">Settings</button>
+  </div>
+
+  <!-- DASHBOARD -->
+  <section id="dashboard">
+    <div class="card">
+      <div class="row">
+        <h2>Daily overview</h2>
+        <input type="date" id="logDate" style="width:auto;margin:0" onchange="render()">
+      </div>
+      <div class="muted">Total calories consumed</div>
+      <div class="big green" id="total">0 kcal</div>
+      <div class="progress"><div id="progressBar"></div></div>
+      <div class="row muted">
+        <span id="targetLabel">Target: 2000 kcal</span>
+        <span id="remaining">2000 kcal remaining</span>
+      </div>
+      <div class="stat-grid" style="margin-top:16px">
+        <div class="stat">
+          <span class="muted">Food items</span>
+          <strong id="itemCount">0</strong>
+        </div>
+        <div class="stat">
+          <span class="muted">Meals</span>
+          <strong id="mealCount">0</strong>
+        </div>
+        <div class="stat">
+          <span class="muted">Daily target</span>
+          <strong id="targetSmall">2000</strong>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Add food intake</h2>
+      <label>Food item</label>
+      <select id="foodSelect" onchange="updateFoodInfo()"></select>
+      <div id="foodInfo" class="muted"></div>
+      <div class="row" style="margin-top:12px">
+        <div style="flex:1">
+          <label>Quantity</label>
+          <input type="number" id="quantity" min="0.01" step="any" placeholder="Enter amount">
+        </div>
+        <div style="flex:1">
+          <label>Meal</label>
+          <select id="meal">
+            <option>Breakfast</option>
+            <option>Lunch</option>
+            <option>Snacks</option>
+            <option>Dinner</option>
+          </select>
+        </div>
+      </div>
+      <button class="full" onclick="addEntry()">+ Add to daily intake</button>
+    </div>
+
+    <div class="card">
+      <h2>Today's food log</h2>
+      <div id="foodLog"></div>
+    </div>
+  </section>
+
+  <!-- FOOD DATABASE -->
+  <section id="foods" class="hidden">
+    <div class="card">
+      <h2>Food database</h2>
+      <p class="notice">Calorie values are per gram, ml or individual unit as specified. These are approximate reference values.</p>
+      <input id="foodSearch" placeholder="Search food..." oninput="renderFoods()">
+      <div id="foodList"></div>
+    </div>
+
+    <div class="card">
+      <h2>Add custom food</h2>
+      <label>Food name</label>
+      <input id="newFoodName" placeholder="e.g. Homemade paneer">
+      <div class="row">
+        <div style="flex:1">
+          <label>Calories per unit</label>
+          <input id="newFoodCalories" type="number" min="0.01" step="any" placeholder="265">
+        </div>
+        <div style="flex:1">
+          <label>Unit</label>
+          <select id="newFoodUnit">
+            <option value="g">Per gram</option>
+            <option value="ml">Per ml</option>
+            <option value="piece">Per piece</option>
+            <option value="roti">Per roti</option>
+            <option value="bowl">Per bowl</option>
+          </select>
+        </div>
+      </div>
+      <button class="full" onclick="addFood()">Save food</button>
+    </div>
+  </section>
+
+  <!-- HISTORY -->
+  <section id="history" class="hidden">
+    <div class="card">
+      <h2>Last 7 days</h2>
+      <div id="weeklyChart"></div>
+      <p class="notice">Only recorded days are included. Days without entries show zero.</p>
+    </div>
+    <div class="card">
+      <h2>Daily records</h2>
+      <div id="historyList"></div>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="settings" class="hidden">
+    <div class="card">
+      <h2>Daily calorie target</h2>
+      <label>Target in kcal</label>
+      <input type="number" id="targetInput" min="1">
+      <button class="full" onclick="saveTarget()">Save target</button>
+    </div>
+    <div class="card">
+      <h2>Data backup</h2>
+      <p class="notice">Export your food database and intake records to a JSON backup file. You can restore it later.</p>
+      <button class="full" onclick="exportData()">Export backup</button>
+      <label style="display:block;margin-top:18px">Restore from backup</label>
+      <input type="file" id="backupFile" accept=".json,application/json">
+      <button class="full secondary" onclick="importData()">Restore backup</button>
+    </div>
+    <div class="card">
+      <h2>About</h2>
+      <p class="notice">CalorieTrack stores your records locally on this device. No account or internet connection is required after the app has been installed and cached.</p>
+      <p class="notice">Remember to export backups periodically, particularly before clearing browser data or changing phones.</p>
+    </div>
+  </section>
+</main>
+
+<script>
+const DB_NAME = "CalorieTrackDB";
+const DB_VERSION = 1;
+let db;
+let foods = [];
+let entries = [];
+let target = 2000;
+
+const defaultFoods = [
+  ["Rice, cooked",1.30,"g"],
+  ["Rice, uncooked",3.65,"g"],
+  ["Roti, medium",100,"piece"],
+  ["Chapati flour",3.64,"g"],
+  ["Dal, cooked",1.16,"g"],
+  ["Milk, whole",0.61,"ml"],
+  ["Milk, toned",0.58,"ml"],
+  ["Curd",0.98,"g"],
+  ["Paneer",2.65,"g"],
+  ["Egg, boiled",78,"piece"],
+  ["Egg, raw",72,"piece"],
+  ["Banana, medium",90,"piece"],
+  ["Apple, medium",95,"piece"],
+  ["Oats, dry",3.89,"g"],
+  ["Peanut butter",5.88,"g"],
+  ["Peanuts",5.67,"g"],
+  ["Almonds",5.79,"g"],
+  ["Chicken breast, cooked",1.65,"g"],
+  ["Chicken, cooked",2.0,"g"],
+  ["Fish, cooked",1.5,"g"],
+  ["Potato, boiled",0.87,"g"],
+  ["Potato, fried",3.1,"g"],
+  ["Oil",8.84,"ml"],
+  ["Sugar",3.87,"g"],
+  ["Bread, white",2.66,"g"],
+  ["Whey protein",4.0,"g"],
+  ["Orange, medium",62,"piece"],
+  ["Mango",0.60,"g"]
+].map((f,i)=>({
+  id:"default_"+i,
+  name:f[0],
+  calories:f[1],
+  unit:f[2],
+  custom:false
+}));
+
+function openDB() {
+  return new Promise((resolve,reject)=>{
+    const request=indexedDB.open(DB_NAME,DB_VERSION);
+    request.onupgradeneeded=()=>{
+      const database=request.result;
+      if(!database.objectStoreNames.contains("foods"))
+        database.createObjectStore("foods",{keyPath:"id"});
+      if(!database.objectStoreNames.contains("entries"))
+        database.createObjectStore("entries",{keyPath:"id"});
+      if(!database.objectStoreNames.contains("settings"))
+        database.createObjectStore("settings",{keyPath:"id"});
+    };
+    request.onsuccess=()=>resolve(request.result);
+    request.onerror=()=>reject(request.error);
+  });
+}
+
+function store(name,mode="readonly") {
+  return db.transaction(name,mode).objectStore(name);
+}
+
+function getAll(name) {
+  return new Promise((resolve,reject)=>{
+    const req=store(name).getAll();
+    req.onsuccess=()=>resolve(req.result);
+    req.onerror=()=>reject(req.error);
+  });
+}
+
+function put(name,value) {
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction(name,"readwrite");
+    tx.objectStore(name).put(value);
+    tx.oncomplete=()=>resolve();
+    tx.onerror=()=>reject(tx.error);
+  });
+}
+
+function remove(name,id) {
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction(name,"readwrite");
+    tx.objectStore(name).delete(id);
+    tx.oncomplete=()=>resolve();
+    tx.onerror=()=>reject(tx.error);
+  });
+}
+
+function today() {
+  const d=new Date();
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+
+function makeId() {
+  return Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+}
+
+async function init() {
+  db=await openDB();
+  let existing=await getAll("foods");
+  if(!existing.length) {
+    for(const f of defaultFoods) await put("foods",f);
+  }
+  const saved=await getAll("settings");
+  const savedTarget=saved.find(x=>x.id==="target");
+  target=savedTarget ? savedTarget.value : 2000;
+  document.getElementById("logDate").value=today();
+  document.getElementById("targetInput").value=target;
+  await refresh();
+}
+
+async function refresh() {
+  foods=await getAll("foods");
+  entries=await getAll("entries");
+  renderSelect();
+  render();
+  renderFoods();
+  renderHistory();
+}
+
+function renderSelect() {
+  const select=document.getElementById("foodSelect");
+  select.innerHTML=foods
+    .sort((a,b)=>a.name.localeCompare(b.name))
+    .map(f=>`<option value="${f.id}">${escapeHTML(f.name)}</option>`)
+    .join("");
+  updateFoodInfo();
+}
+
+function updateFoodInfo() {
+  const f=foods.find(x=>x.id===document.getElementById("foodSelect").value);
+  document.getElementById("foodInfo").textContent=f
+    ? `${f.calories} kcal per ${f.unit}` : "";
+}
+
+function render() {
+  const date=document.getElementById("logDate").value || today();
+  const day=entries.filter(e=>e.date===date);
+  const total=day.reduce((s,e)=>s+e.calories,0);
+  const remaining=target-total;
+  document.getElementById("total").textContent=Math.round(total)+" kcal";
+  document.getElementById("targetLabel").textContent=`Target: ${target} kcal`;
+  document.getElementById("remaining").textContent=
+    remaining>=0 ? `${Math.round(remaining)} kcal remaining` :
+    `${Math.round(Math.abs(remaining))} kcal over target`;
+  document.getElementById("progressBar").style.width=
+    Math.min(100,total/target*100)+"%";
+  document.getElementById("itemCount").textContent=day.length;
+  document.getElementById("mealCount").textContent=
+    new Set(day.map(e=>e.meal)).size;
+  document.getElementById("targetSmall").textContent=target;
+
+  const log=document.getElementById("foodLog");
+  const meals=["Breakfast","Lunch","Snacks","Dinner"];
+  log.innerHTML="";
+  for(const meal of meals) {
+    const list=day.filter(e=>e.meal===meal);
+    if(!list.length) continue;
+    const sum=list.reduce((s,e)=>s+e.calories,0);
+    log.innerHTML+=`<div class="meal-heading">${meal} · ${Math.round(sum)} kcal</div>`;
+    for(const e of list) {
+      log.innerHTML+=`
+        <div class="food-row">
+          <div style="flex:1">
+            <div class="food-name">${escapeHTML(e.name)}</div>
+            <div class="food-info">${e.quantity} ${e.unit} · ${Math.round(e.calories)} kcal</div>
+          </div>
+          <div class="actions">
+            <button class="secondary small" onclick="editEntry('${e.id}')">Edit</button>
+            <button class="danger small" onclick="deleteEntry('${e.id}')">×</button>
+          </div>
+        </div>`;
+    }
+  }
+  if(!day.length) log.innerHTML='<p class="notice">No food recorded for this date.</p>';
+}
+
+async function addEntry() {
+  const f=foods.find(x=>x.id===document.getElementById("foodSelect").value);
+  const quantity=Number(document.getElementById("quantity").value);
+  if(!f || !Number.isFinite(quantity) || quantity<=0) {
+    alert("Select a food and enter a valid quantity.");
+    return;
+  }
+  const entry={
+    id:makeId(),
+    foodId:f.id,
+    name:f.name,
+    quantity,
+    unit:f.unit,
+    calories:quantity*f.calories,
+    meal:document.getElementById("meal").value,
+    date:document.getElementById("logDate").value || today()
+  };
+  await put("entries",entry);
+  document.getElementById("quantity").value="";
+  await refresh();
+}
+
+async function editEntry(id) {
+  const e=entries.find(x=>x.id===id);
+  if(!e) return;
+  const amount=prompt("Enter new quantity:",e.quantity);
+  if(amount===null) return;
+  const quantity=Number(amount);
+  if(!Number.isFinite(quantity)||quantity<=0) {
+    alert("Enter a valid quantity.");
+    return;
+  }
+  e.quantity=quantity;
+  const f=foods.find(x=>x.id===e.foodId);
+  e.calories=quantity*(f ? f.calories : e.calories/e.quantity);
+  await put("entries",e);
+  await refresh();
+}
+
+async function deleteEntry(id) {
+  if(!confirm("Delete this food entry?")) return;
+  await remove("entries",id);
+  await refresh();
+}
+
+async function addFood() {
+  const name=document.getElementById("newFoodName").value.trim();
+  const calories=Number(document.getElementById("newFoodCalories").value);
+  const unit=document.getElementById("newFoodUnit").value;
+  if(!name||!Number.isFinite(calories)||calories<=0) {
+    alert("Enter a food name and valid calorie value.");
+    return;
+  }
+  const f={id:makeId(),name,calories,unit,custom:true};
+  await put("foods",f);
+  document.getElementById("newFoodName").value="";
+  document.getElementById("newFoodCalories").value="";
+  await refresh();
+  alert("Food saved.");
+}
+
+async function deleteFood(id) {
+  const f=foods.find(x=>x.id===id);
+  if(!f||!f.custom) return;
+  if(!confirm("Delete this custom food? Existing food log entries will remain.")) return;
+  await remove("foods",id);
+  await refresh();
+}
+
+function renderFoods() {
+  const query=(document.getElementById("foodSearch").value||"").toLowerCase();
+  const list=foods.filter(f=>f.name.toLowerCase().includes(query));
+  document.getElementById("foodList").innerHTML=list.map(f=>`
+    <div class="food-row">
+      <div style="flex:1">
+        <div class="food-name">${escapeHTML(f.name)}</div>
+        <div class="food-info">${f.calories} kcal / ${f.unit}</div>
+      </div>
+      ${f.custom ? `<button class="danger small" onclick="deleteFood('${f.id}')">Delete</button>` : `<span class="muted">Default</span>`}
+    </div>
+  `).join("") || '<p class="notice">No matching food found.</p>';
+}
+
+function renderHistory() {
+  const days=[];
+  for(let i=6;i>=0;i--) {
+    const d=new Date();
+    d.setDate(d.getDate()-i);
+    const key=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+    const total=entries.filter(e=>e.date===key).reduce((s,e)=>s+e.calories,0);
+    days.push({key,total});
+  }
+  const max=Math.max(target,...days.map(x=>x.total),1);
+  document.getElementById("weeklyChart").innerHTML=days.map(d=>`
+    <div class="bar-row">
+      <span style="width:82px">${d.key.slice(5)}</span>
+      <div class="bar-bg"><div class="bar-fill" style="width:${d.total/max*100}%"></div></div>
+      <strong style="width:55px;text-align:right">${Math.round(d.total)}</strong>
+    </div>
+  `).join("");
+
+  const unique=[...new Set(entries.map(e=>e.date))].sort().reverse();
+  document.getElementById("historyList").innerHTML=unique.map(date=>{
+    const total=entries.filter(e=>e.date===date).reduce((s,e)=>s+e.calories,0);
+    return `<div class="food-row">
+      <div class="food-name">${date}</div>
+      <strong>${Math.round(total)} kcal</strong>
+      <button class="secondary small" onclick="openDate('${date}')">View</button>
+    </div>`;
+  }).join("") || '<p class="notice">No historical records yet.</p>';
+}
+
+function openDate(date) {
+  document.getElementById("logDate").value=date;
+  showTab("dashboard",document.querySelector(".tabs button"));
+}
+
+async function saveTarget() {
+  const value=Number(document.getElementById("targetInput").value);
+  if(!Number.isFinite(value)||value<=0) {
+    alert("Enter a valid target.");
+    return;
+  }
+  target=value;
+  await put("settings",{id:"target",value});
+  render();
+  alert("Daily target updated.");
+}
+
+async function exportData() {
+  const data={
+    version:1,
+    exportedAt:new Date().toISOString(),
+    foods:await getAll("foods"),
+    entries:await getAll("entries"),
+    settings:await getAll("settings")
+  };
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url;
+  a.download="calorietrack-backup.json";
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+async function importData() {
+  const file=document.getElementById("backupFile").files[0];
+  if(!file) { alert("Choose a backup file first."); return; }
+  try {
+    const data=JSON.parse(await file.text());
+    if(data.version!==1||!Array.isArray(data.foods)||!Array.isArray(data.entries)||!Array.isArray(data.settings))
+      throw new Error("Invalid backup structure");
+    if(!confirm("Restore this backup? Current records will be replaced.")) return;
+    for(const name of ["foods","entries","settings"]) {
+      const tx=db.transaction(name,"readwrite");
+      const request=tx.objectStore(name).clear();
+      await new Promise((resolve,reject)=>{
+        request.onsuccess=resolve;
+        request.onerror=()=>reject(request.error);
+      });
+      for(const item of data[name]) await put(name,item);
+    }
+    const s=data.settings.find(x=>x.id==="target");
+    target=s?s.value:2000;
+    document.getElementById("targetInput").value=target;
+    await refresh();
+    alert("Backup restored.");
+  } catch(error) {
+    alert("Could not restore backup: "+error.message);
+  }
+}
+
+function showTab(id,button) {
+  document.querySelectorAll("main section").forEach(s=>s.classList.add("hidden"));
+  document.getElementById(id).classList.remove("hidden");
+  document.querySelectorAll(".tabs button").forEach(b=>{
+    b.classList.remove("active");
+    b.classList.add("secondary");
+  });
+  button.classList.add("active");
+  button.classList.remove("secondary");
+  if(id==="history") renderHistory();
+  if(id==="foods") renderFoods();
+}
+
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g,c=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[c]));
+}
+
+window.addEventListener("load",async()=>{
+  try {
+    await init();
+    if("serviceWorker" in navigator)
+      navigator.serviceWorker.register("./sw.js").catch(console.error);
+  } catch(error) {
+    alert("App initialization failed: "+error.message);
+  }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+
+{
+  "name": "CalorieTrack - Daily Calorie Tracker",
+  "short_name": "CalorieTrack",
+  "description": "Personal offline calorie intake tracker",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f4f6f3",
+  "theme_color": "#17251f"
+}
